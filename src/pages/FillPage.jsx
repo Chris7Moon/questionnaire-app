@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js'
 
 export default function FillPage() {
   const [name, setName] = useState('')
-  const [age, setAge] = useState('')
+  const [mealStatus, setMealStatus] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
@@ -19,25 +18,20 @@ export default function FillPage() {
     }
 
     const trimmedName = name.trim()
-    const ageNum = Number(age)
 
     if (!trimmedName) {
       setError('请填写姓名。')
       return
     }
-    if (age === '' || Number.isNaN(ageNum)) {
-      setError('请填写年龄（必须是数字）。')
-      return
-    }
-    if (!Number.isInteger(ageNum) || ageNum < 0 || ageNum > 150) {
-      setError('年龄必须是 0 到 150 之间的整数。')
+    if (!mealStatus) {
+      setError('请选择正餐摄入情况。')
       return
     }
 
     setSubmitting(true)
     const { error: insertError } = await supabase
       .from('responses')
-      .insert([{ name: trimmedName, age: ageNum }])
+      .insert([{ name: trimmedName, meal_status: mealStatus }])
     setSubmitting(false)
 
     if (insertError) {
@@ -51,7 +45,7 @@ export default function FillPage() {
   function resetForm() {
     setDone(false)
     setName('')
-    setAge('')
+    setMealStatus('')
     setError('')
   }
 
@@ -64,9 +58,6 @@ export default function FillPage() {
           <button className="btn btn-primary" type="button" onClick={resetForm}>
             再填一份
           </button>
-          <p className="footer-link">
-            <Link to="/admin">管理后台</Link>
-          </p>
         </div>
       </div>
     )
@@ -76,9 +67,8 @@ export default function FillPage() {
     <div className="page">
       <div className="card">
         <h1>问卷调查</h1>
-        <p className="subtitle">请填写以下信息（匿名填写，无需登录）</p>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} style={{ marginTop: '18px' }}>
           <label className="field">
             <span>姓名</span>
             <input
@@ -90,18 +80,31 @@ export default function FillPage() {
             />
           </label>
 
-          <label className="field">
-            <span>年龄</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min="0"
-              max="150"
-              value={age}
-              onChange={(e) => setAge(e.target.value)}
-              placeholder="请输入年龄"
-            />
-          </label>
+          <div className="field">
+            <span>正餐摄入情况</span>
+            <div className="radio-group">
+              <label className="radio-option">
+                <input
+                  type="radio"
+                  name="meal_status"
+                  value="吃饭前"
+                  checked={mealStatus === '吃饭前'}
+                  onChange={(e) => setMealStatus(e.target.value)}
+                />
+                吃饭前
+              </label>
+              <label className="radio-option">
+                <input
+                  type="radio"
+                  name="meal_status"
+                  value="吃饭后"
+                  checked={mealStatus === '吃饭后'}
+                  onChange={(e) => setMealStatus(e.target.value)}
+                />
+                吃饭后
+              </label>
+            </div>
+          </div>
 
           {error && <p className="error">{error}</p>}
 
@@ -109,10 +112,6 @@ export default function FillPage() {
             {submitting ? '提交中…' : '提交'}
           </button>
         </form>
-
-        <p className="footer-link">
-          <Link to="/admin">管理后台</Link>
-        </p>
       </div>
     </div>
   )
