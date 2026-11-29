@@ -114,10 +114,10 @@ export default function AdminPage() {
 
   function exportCsv() {
     if (rows.length === 0) return
-    const header = ['姓名', '年龄', '填写时间']
+    const header = ['姓名', '正餐摄入情况', '填写时间']
     const lines = rows.map((r) => [
       r.name,
-      r.age,
+      r.meal_status,
       r.created_at ? new Date(r.created_at).toLocaleString('zh-CN') : '',
     ])
     const csv = [header, ...lines]
@@ -229,7 +229,7 @@ export default function AdminPage() {
               <thead>
                 <tr>
                   <th>姓名</th>
-                  <th>年龄</th>
+                  <th>正餐摄入情况</th>
                   <th>填写时间</th>
                   <th>操作</th>
                 </tr>
@@ -238,7 +238,7 @@ export default function AdminPage() {
                 {rows.map((r) => (
                   <tr key={r.id}>
                     <td>{r.name}</td>
-                    <td>{r.age}</td>
+                    <td>{r.meal_status}</td>
                     <td>
                       {r.created_at
                         ? new Date(r.created_at).toLocaleString('zh-CN')
