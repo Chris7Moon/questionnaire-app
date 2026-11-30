@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js'
+import { questions } from '../lib/questions.js'
 
 const TABLE = 'responses'
 
@@ -114,10 +115,16 @@ export default function AdminPage() {
 
   function exportCsv() {
     if (rows.length === 0) return
-    const header = ['姓名', '正餐摄入情况', '填写时间']
+    const header = [
+      '姓名',
+      '正餐摄入情况',
+      ...questions.map((q) => q.label),
+      '填写时间',
+    ]
     const lines = rows.map((r) => [
       r.name,
       r.meal_status,
+      ...questions.map((q) => r[q.key]),
       r.created_at ? new Date(r.created_at).toLocaleString('zh-CN') : '',
     ])
     const csv = [header, ...lines]
@@ -230,6 +237,9 @@ export default function AdminPage() {
                 <tr>
                   <th>姓名</th>
                   <th>正餐摄入情况</th>
+                  {questions.map((q) => (
+                    <th key={q.key}>{q.short}</th>
+                  ))}
                   <th>填写时间</th>
                   <th>操作</th>
                 </tr>
@@ -239,6 +249,9 @@ export default function AdminPage() {
                   <tr key={r.id}>
                     <td>{r.name}</td>
                     <td>{r.meal_status}</td>
+                    {questions.map((q) => (
+                      <td key={q.key}>{r[q.key]}</td>
+                    ))}
                     <td>
                       {r.created_at
                         ? new Date(r.created_at).toLocaleString('zh-CN')
