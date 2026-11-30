@@ -117,11 +117,6 @@ export default function AdminPage() {
     return mealStatus === '吃饭前' ? '餐前' : mealStatus === '吃饭后' ? '餐后' : (mealStatus ?? '')
   }
 
-  function optionText(q, score) {
-    if (score == null) return ''
-    return q.options[score - 1] ?? ''
-  }
-
   function exportCsv() {
     if (rows.length === 0) return
     const header = [
@@ -247,7 +242,7 @@ export default function AdminPage() {
                   <th>姓名</th>
                   <th>餐前/餐后</th>
                   {questions.map((q) => (
-                    <th key={q.key}>{q.short}</th>
+                    <th key={q.key} className="num">{q.short}</th>
                   ))}
                   <th>填写时间</th>
                   <th>操作</th>
@@ -259,7 +254,7 @@ export default function AdminPage() {
                     <td>{r.name}</td>
                     <td>{mealLabel(r.meal_status)}</td>
                     {questions.map((q) => (
-                      <td key={q.key}>{optionText(q, r[q.key])}</td>
+                      <td key={q.key} className="num">{r[q.key]}</td>
                     ))}
                     <td>
                       {r.created_at
