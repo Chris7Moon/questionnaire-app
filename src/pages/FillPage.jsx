@@ -17,6 +17,45 @@ function stopSpeaking() {
   if ('speechSynthesis' in window) window.speechSynthesis.cancel()
 }
 
+// 选中选项的音效 + 震动反馈
+let audioCtx = null
+
+function playTapSound() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext
+    if (!Ctx) return
+    if (!audioCtx) audioCtx = new Ctx()
+    if (audioCtx.state === 'suspended') audioCtx.resume()
+    const osc = audioCtx.createOscillator()
+    const gain = audioCtx.createGain()
+    osc.type = 'sine'
+    osc.frequency.value = 600
+    gain.gain.setValueAtTime(0.1, audioCtx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.06)
+    osc.connect(gain)
+    gain.connect(audioCtx.destination)
+    osc.start(audioCtx.currentTime)
+    osc.stop(audioCtx.currentTime + 0.06)
+  } catch (e) {
+    // 忽略音频错误
+  }
+}
+
+function vibrate() {
+  if (navigator.vibrate) {
+    try {
+      navigator.vibrate(15)
+    } catch (e) {
+      // 忽略
+    }
+  }
+}
+
+function giveFeedback() {
+  playTapSound()
+  vibrate()
+}
+
 export default function FillPage() {
   const [name, setName] = useState('')
   const [mealStatus, setMealStatus] = useState('')
@@ -60,6 +99,7 @@ export default function FillPage() {
 
   function handleQuestionSelect(key, value) {
     setAnswer(key, value)
+    giveFeedback()
     // 除了最后一题，选完后自动跳到下一题
     if (step < totalSteps - 1) {
       clearAdvanceTimer()
@@ -210,7 +250,7 @@ export default function FillPage() {
                       name="meal_status"
                       value="吃饭前"
                       checked={mealStatus === '吃饭前'}
-                      onChange={(e) => setMealStatus(e.target.value)}
+                      onChange={(e) => { setMealStatus(e.target.value); giveFeedback() }}
                     />
                     吃饭前
                   </label>
@@ -220,7 +260,7 @@ export default function FillPage() {
                       name="meal_status"
                       value="吃饭后"
                       checked={mealStatus === '吃饭后'}
-                      onChange={(e) => setMealStatus(e.target.value)}
+                      onChange={(e) => { setMealStatus(e.target.value); giveFeedback() }}
                     />
                     吃饭后
                   </label>
