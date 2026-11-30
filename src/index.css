@@ -71,6 +71,12 @@ h1 {
   margin-bottom: 6px;
 }
 
+/* 题目文字放大（量表题题干） */
+.field .question-text {
+  font-size: 18px;
+  line-height: 1.6;
+}
+
 .field input {
   width: 100%;
   padding: 11px 12px;
@@ -274,6 +280,10 @@ tbody tr:hover {
   display: flex;
   gap: 10px;
   margin-top: 20px;
+}
+
+.step-actions .btn {
+  flex: 1;
 }
 
 .step-actions .btn-primary {
