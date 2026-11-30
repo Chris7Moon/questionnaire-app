@@ -5,11 +5,23 @@ import { questions, likertOptions } from '../lib/questions.js'
 const totalSteps = questions.length + 1 // 第 1 页（姓名+正餐摄入情况）+ 11 道题
 const AUTO_ADVANCE_DELAY = 300 // 选完后自动跳下一题的延迟（毫秒）
 
+function getChineseVoice() {
+  if (!('speechSynthesis' in window)) return null
+  const voices = window.speechSynthesis.getVoices() || []
+  return (
+    voices.find((v) => v.lang && v.lang.toLowerCase() === 'zh-cn') ||
+    voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('zh')) ||
+    null
+  )
+}
+
 function speakText(text) {
   if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return
   window.speechSynthesis.cancel()
   const u = new SpeechSynthesisUtterance(text)
   u.lang = 'zh-CN'
+  const voice = getChineseVoice()
+  if (voice) u.voice = voice
   window.speechSynthesis.speak(u)
 }
 
@@ -17,7 +29,7 @@ function stopSpeaking() {
   if ('speechSynthesis' in window) window.speechSynthesis.cancel()
 }
 
-// 选中选项的音效 + 震动反馈
+// 选中选项的音效
 let audioCtx = null
 
 function playTapSound() {
@@ -29,31 +41,16 @@ function playTapSound() {
     const osc = audioCtx.createOscillator()
     const gain = audioCtx.createGain()
     osc.type = 'sine'
-    osc.frequency.value = 600
-    gain.gain.setValueAtTime(0.1, audioCtx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.06)
+    osc.frequency.value = 800
+    gain.gain.setValueAtTime(0.5, audioCtx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.08)
     osc.connect(gain)
     gain.connect(audioCtx.destination)
     osc.start(audioCtx.currentTime)
-    osc.stop(audioCtx.currentTime + 0.06)
+    osc.stop(audioCtx.currentTime + 0.08)
   } catch (e) {
     // 忽略音频错误
   }
-}
-
-function vibrate() {
-  if (navigator.vibrate) {
-    try {
-      navigator.vibrate(15)
-    } catch (e) {
-      // 忽略
-    }
-  }
-}
-
-function giveFeedback() {
-  playTapSound()
-  vibrate()
 }
 
 export default function FillPage() {
@@ -69,8 +66,18 @@ export default function FillPage() {
   const currentQuestion = step >= 1 ? questions[step - 1] : null
   const advanceTimer = useRef(null)
 
-  // 卸载时清理计时器和朗读
+  // 预加载系统语音 + 卸载时清理计时器和朗读
   useEffect(() => {
+    if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.getVoices()
+        window.speechSynthesis.onvoiceschanged = () => {
+          window.speechSynthesis.getVoices()
+        }
+      } catch (e) {
+        // 忽略
+      }
+    }
     return () => {
       if (advanceTimer.current) clearTimeout(advanceTimer.current)
       stopSpeaking()
@@ -99,7 +106,7 @@ export default function FillPage() {
 
   function handleQuestionSelect(key, value) {
     setAnswer(key, value)
-    giveFeedback()
+    playTapSound()
     // 除了最后一题，选完后自动跳到下一题
     if (step < totalSteps - 1) {
       clearAdvanceTimer()
@@ -250,7 +257,7 @@ export default function FillPage() {
                       name="meal_status"
                       value="吃饭前"
                       checked={mealStatus === '吃饭前'}
-                      onChange={(e) => { setMealStatus(e.target.value); giveFeedback() }}
+                      onChange={(e) => { setMealStatus(e.target.value); playTapSound() }}
                     />
                     吃饭前
                   </label>
@@ -260,7 +267,7 @@ export default function FillPage() {
                       name="meal_status"
                       value="吃饭后"
                       checked={mealStatus === '吃饭后'}
-                      onChange={(e) => { setMealStatus(e.target.value); giveFeedback() }}
+                      onChange={(e) => { setMealStatus(e.target.value); playTapSound() }}
                     />
                     吃饭后
                   </label>
@@ -268,7 +275,7 @@ export default function FillPage() {
               </div>
             </>
           ) : (
-            <div className="field">
+            <div className="field" key={currentQuestion.key}>
               <span className="question-text">{currentQuestion.label}</span>
               <div className="radio-list">
                 {likertOptions.map((opt) => {
