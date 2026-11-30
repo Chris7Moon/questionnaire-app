@@ -242,3 +242,42 @@ tbody tr:hover {
   accent-color: var(--accent);
   cursor: pointer;
 }
+
+/* 量表题：7 个选项竖排，每个占一行 */
+.radio-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.radio-list .radio-option {
+  justify-content: flex-start;
+}
+
+/* 分页进度条 */
+.progress {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  margin-bottom: 22px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+/* 上一页 / 下一页 按钮行 */
+.step-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.step-actions .btn-primary {
+  flex: 1;
+  width: auto;
+  margin-top: 0;
+}
