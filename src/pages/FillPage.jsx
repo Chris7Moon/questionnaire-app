@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js'
-import { questionsFor, scaleValues } from '../lib/questions.js'
+import { questionsFor } from '../lib/questions.js'
 
 const AUTO_ADVANCE_DELAY = 300 // 选完后自动跳下一题的延迟（毫秒）
 
@@ -158,7 +158,7 @@ export default function FillPage() {
     }
 
     if (answers[currentQuestion.key] == null) {
-      setError('请先选择一项分数。')
+      setError('请先选择一个选项。')
       return
     }
 
@@ -274,24 +274,26 @@ export default function FillPage() {
           ) : (
             <div className="field" key={currentQuestion.key}>
               <span className="question-text">{currentQuestion.label}</span>
-              <div className="scale-grid">
-                {scaleValues.map((v) => (
-                  <button
-                    type="button"
-                    key={v}
-                    className={`scale-btn${answers[currentQuestion.key] === v ? ' selected' : ''}`}
-                    onClick={() => handleQuestionSelect(currentQuestion.key, v)}
-                  >
-                    {v}
-                  </button>
-                ))}
-              </div>
-              <div className="scale-anchors">
-                <span className="anchor-left">0＝{currentQuestion.left}</span>
-                {currentQuestion.mid && (
-                  <span className="anchor-mid">5＝{currentQuestion.mid}</span>
-                )}
-                <span className="anchor-right">10＝{currentQuestion.right}</span>
+              <div className="radio-list">
+                {currentQuestion.options.map((optText, idx) => {
+                  const value = idx + 1
+                  const checked = answers[currentQuestion.key] === value
+                  return (
+                    <label
+                      className={`radio-option${checked ? ' selected' : ''}`}
+                      key={value}
+                    >
+                      <input
+                        type="radio"
+                        name={currentQuestion.key}
+                        value={value}
+                        checked={checked}
+                        onChange={() => handleQuestionSelect(currentQuestion.key, value)}
+                      />
+                      {optText}
+                    </label>
+                  )
+                })}
               </div>
             </div>
           )}
