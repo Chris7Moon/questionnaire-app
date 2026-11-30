@@ -1,16 +1,13 @@
 // 问卷题目与选项的统一定义（填写页、后台表格、CSV 导出共用）
 
-// 0~10 整数评分选项
-export const scaleValues = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-
-// 6 道题（第 6 题仅餐后显示）
+// 6 道题，每题 7 个选项（从左到右记 1~7 分）。第 6 题仅餐后显示。
 export const questions = [
-  { key: 'hunger', num: 1, short: '饿', label: '此刻，您感到多饿？', left: '完全不饿', right: '饿得不能再饿了' },
-  { key: 'fullness', num: 2, short: '饱', label: '此刻，您感到多饱？', left: '完全不饱', right: '饱得不能再饱了' },
-  { key: 'thirst', num: 3, short: '口渴', label: '此刻，您感到多口渴？', left: '完全不渴', right: '渴得不能再渴了' },
-  { key: 'desire_to_eat', num: 4, short: '想吃', label: '此刻，您有多想吃东西？', left: '完全不想吃', right: '非常想吃' },
-  { key: 'mood', num: 5, short: '心情', label: '此刻，您的心情如何？', left: '非常差', mid: '中性', right: '非常好' },
-  { key: 'meal_enjoyment', num: 6, short: '愉悦度', label: '刚才这一餐，进食过程让您感到多愉悦？', left: '非常不愉悦', right: '非常愉悦', postOnly: true },
+  { key: 'hunger', num: 1, short: '饿', label: '此刻，您感到多饿？', options: ['完全不饿', '不饿', '不是很饿', '一般', '比较饿', '饿', '非常饿'] },
+  { key: 'fullness', num: 2, short: '饱', label: '此刻，您感到多饱？', options: ['完全不饱', '不饱', '不是很饱', '一般', '比较饱', '饱', '非常饱'] },
+  { key: 'thirst', num: 3, short: '口渴', label: '此刻，您感到多口渴？', options: ['完全不渴', '不渴', '不是很渴', '一般', '比较渴', '渴', '非常渴'] },
+  { key: 'desire_to_eat', num: 4, short: '想吃', label: '此刻，您有多想吃东西？', options: ['完全不想吃', '不想吃', '不是很想吃', '一般', '比较想吃', '想吃', '非常想吃'] },
+  { key: 'mood', num: 5, short: '心情', label: '此刻，您的心情如何？', options: ['非常差', '差', '比较差', '中性', '比较好', '好', '非常好'] },
+  { key: 'meal_enjoyment', num: 6, short: '愉悦度', label: '刚才这一餐，进食过程让您感到多愉悦？', options: ['非常不愉悦', '不愉悦', '比较不愉悦', '中性', '比较愉悦', '愉悦', '非常愉悦'], postOnly: true },
 ]
 
 // 根据餐前/餐后返回应显示的题目
