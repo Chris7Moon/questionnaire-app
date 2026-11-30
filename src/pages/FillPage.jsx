@@ -5,6 +5,18 @@ import { questions, likertOptions } from '../lib/questions.js'
 const totalSteps = questions.length + 1 // 第 1 页（姓名+正餐摄入情况）+ 11 道题
 const AUTO_ADVANCE_DELAY = 300 // 选完后自动跳下一题的延迟（毫秒）
 
+function speakText(text) {
+  if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return
+  window.speechSynthesis.cancel()
+  const u = new SpeechSynthesisUtterance(text)
+  u.lang = 'zh-CN'
+  window.speechSynthesis.speak(u)
+}
+
+function stopSpeaking() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+}
+
 export default function FillPage() {
   const [name, setName] = useState('')
   const [mealStatus, setMealStatus] = useState('')
@@ -13,15 +25,27 @@ export default function FillPage() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
+  const [voiceEnabled, setVoiceEnabled] = useState(true)
 
   const currentQuestion = step >= 1 ? questions[step - 1] : null
   const advanceTimer = useRef(null)
 
+  // 卸载时清理计时器和朗读
   useEffect(() => {
     return () => {
       if (advanceTimer.current) clearTimeout(advanceTimer.current)
+      stopSpeaking()
     }
   }, [])
+
+  // 跳转到题目页时朗读题干
+  useEffect(() => {
+    if (!voiceEnabled || step < 1) return
+    const q = questions[step - 1]
+    if (!q) return
+    speakText(q.label)
+    return () => stopSpeaking()
+  }, [step, voiceEnabled])
 
   function clearAdvanceTimer() {
     if (advanceTimer.current) {
@@ -46,6 +70,11 @@ export default function FillPage() {
     }
   }
 
+  function toggleVoice() {
+    if (voiceEnabled) stopSpeaking()
+    setVoiceEnabled(!voiceEnabled)
+  }
+
   async function submit() {
     if (!isSupabaseConfigured) {
       setError('后台尚未配置，请先按说明填写 .env 中的 Supabase 配置。')
@@ -68,6 +97,7 @@ export default function FillPage() {
       return
     }
 
+    stopSpeaking()
     setDone(true)
   }
 
@@ -134,7 +164,18 @@ export default function FillPage() {
   return (
     <div className="page">
       <div className="card">
-        <h1>问卷调查</h1>
+        <div className="card-header">
+          <h1>问卷调查</h1>
+          <button
+            className="voice-toggle"
+            type="button"
+            onClick={toggleVoice}
+            title={voiceEnabled ? '关闭朗读' : '开启朗读'}
+            aria-label={voiceEnabled ? '关闭朗读' : '开启朗读'}
+          >
+            {voiceEnabled ? '🔊' : '🔇'}
+          </button>
+        </div>
         <p className="subtitle">
           第 {step + 1} 页 / 共 {totalSteps} 页
         </p>
@@ -163,7 +204,7 @@ export default function FillPage() {
               <div className="field">
                 <span>正餐摄入情况</span>
                 <div className="radio-group">
-                  <label className="radio-option">
+                  <label className={`radio-option${mealStatus === '吃饭前' ? ' selected' : ''}`}>
                     <input
                       type="radio"
                       name="meal_status"
@@ -173,7 +214,7 @@ export default function FillPage() {
                     />
                     吃饭前
                   </label>
-                  <label className="radio-option">
+                  <label className={`radio-option${mealStatus === '吃饭后' ? ' selected' : ''}`}>
                     <input
                       type="radio"
                       name="meal_status"
@@ -190,18 +231,24 @@ export default function FillPage() {
             <div className="field">
               <span className="question-text">{currentQuestion.label}</span>
               <div className="radio-list">
-                {likertOptions.map((opt) => (
-                  <label className="radio-option" key={opt.value}>
-                    <input
-                      type="radio"
-                      name={currentQuestion.key}
-                      value={opt.value}
-                      checked={answers[currentQuestion.key] === opt.value}
-                      onChange={() => handleQuestionSelect(currentQuestion.key, opt.value)}
-                    />
-                    {opt.label}
-                  </label>
-                ))}
+                {likertOptions.map((opt) => {
+                  const checked = answers[currentQuestion.key] === opt.value
+                  return (
+                    <label
+                      className={`radio-option${checked ? ' selected' : ''}`}
+                      key={opt.value}
+                    >
+                      <input
+                        type="radio"
+                        name={currentQuestion.key}
+                        value={opt.value}
+                        checked={checked}
+                        onChange={() => handleQuestionSelect(currentQuestion.key, opt.value)}
+                      />
+                      {opt.label}
+                    </label>
+                  )
+                })}
               </div>
             </div>
           )}
