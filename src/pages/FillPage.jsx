@@ -1,12 +1,18 @@
 import { useState } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js'
+import { questions, likertOptions } from '../lib/questions.js'
 
 export default function FillPage() {
   const [name, setName] = useState('')
   const [mealStatus, setMealStatus] = useState('')
+  const [answers, setAnswers] = useState({})
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
+
+  function setAnswer(key, value) {
+    setAnswers((prev) => ({ ...prev, [key]: value }))
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -27,11 +33,21 @@ export default function FillPage() {
       setError('请选择正餐摄入情况。')
       return
     }
+    const unanswered = questions.find((q) => answers[q.key] == null)
+    if (unanswered) {
+      setError('还有题目没回答，请答完所有题目后再提交。')
+      return
+    }
+
+    const payload = { name: trimmedName, meal_status: mealStatus }
+    for (const q of questions) {
+      payload[q.key] = answers[q.key]
+    }
 
     setSubmitting(true)
     const { error: insertError } = await supabase
       .from('responses')
-      .insert([{ name: trimmedName, meal_status: mealStatus }])
+      .insert([payload])
     setSubmitting(false)
 
     if (insertError) {
@@ -46,6 +62,7 @@ export default function FillPage() {
     setDone(false)
     setName('')
     setMealStatus('')
+    setAnswers({})
     setError('')
   }
 
@@ -105,6 +122,26 @@ export default function FillPage() {
               </label>
             </div>
           </div>
+
+          {questions.map((q) => (
+            <div className="field" key={q.key}>
+              <span>{q.label}</span>
+              <div className="radio-group">
+                {likertOptions.map((opt) => (
+                  <label className="radio-option" key={opt.value}>
+                    <input
+                      type="radio"
+                      name={q.key}
+                      value={opt.value}
+                      checked={answers[q.key] === opt.value}
+                      onChange={() => setAnswer(q.key, opt.value)}
+                    />
+                    {opt.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
 
           {error && <p className="error">{error}</p>}
 
