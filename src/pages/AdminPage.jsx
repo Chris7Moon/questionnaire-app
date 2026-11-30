@@ -113,17 +113,26 @@ export default function AdminPage() {
     return s
   }
 
+  function mealLabel(mealStatus) {
+    return mealStatus === '吃饭前' ? '餐前' : mealStatus === '吃饭后' ? '餐后' : (mealStatus ?? '')
+  }
+
+  function optionText(q, score) {
+    if (score == null) return ''
+    return q.options[score - 1] ?? ''
+  }
+
   function exportCsv() {
     if (rows.length === 0) return
     const header = [
       '姓名',
-      '正餐摄入情况',
+      '餐前/餐后',
       ...questions.map((q) => q.label),
       '填写时间',
     ]
     const lines = rows.map((r) => [
       r.name,
-      r.meal_status,
+      mealLabel(r.meal_status),
       ...questions.map((q) => r[q.key]),
       r.created_at ? new Date(r.created_at).toLocaleString('zh-CN') : '',
     ])
@@ -236,7 +245,7 @@ export default function AdminPage() {
               <thead>
                 <tr>
                   <th>姓名</th>
-                  <th>正餐摄入情况</th>
+                  <th>餐前/餐后</th>
                   {questions.map((q) => (
                     <th key={q.key}>{q.short}</th>
                   ))}
@@ -248,9 +257,9 @@ export default function AdminPage() {
                 {rows.map((r) => (
                   <tr key={r.id}>
                     <td>{r.name}</td>
-                    <td>{r.meal_status}</td>
+                    <td>{mealLabel(r.meal_status)}</td>
                     {questions.map((q) => (
-                      <td key={q.key}>{r[q.key]}</td>
+                      <td key={q.key}>{optionText(q, r[q.key])}</td>
                     ))}
                     <td>
                       {r.created_at
