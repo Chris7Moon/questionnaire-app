@@ -2,44 +2,30 @@ import { useState } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js'
 import { questions, likertOptions } from '../lib/questions.js'
 
+const totalSteps = questions.length + 1 // 第 1 页（姓名+正餐摄入情况）+ 11 道题
+
 export default function FillPage() {
   const [name, setName] = useState('')
   const [mealStatus, setMealStatus] = useState('')
   const [answers, setAnswers] = useState({})
+  const [step, setStep] = useState(0)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
+
+  const currentQuestion = step >= 1 ? questions[step - 1] : null
 
   function setAnswer(key, value) {
     setAnswers((prev) => ({ ...prev, [key]: value }))
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault()
-    setError('')
-
+  async function submit() {
     if (!isSupabaseConfigured) {
       setError('后台尚未配置，请先按说明填写 .env 中的 Supabase 配置。')
       return
     }
 
-    const trimmedName = name.trim()
-
-    if (!trimmedName) {
-      setError('请填写姓名。')
-      return
-    }
-    if (!mealStatus) {
-      setError('请选择正餐摄入情况。')
-      return
-    }
-    const unanswered = questions.find((q) => answers[q.key] == null)
-    if (unanswered) {
-      setError('还有题目没回答，请答完所有题目后再提交。')
-      return
-    }
-
-    const payload = { name: trimmedName, meal_status: mealStatus }
+    const payload = { name: name.trim(), meal_status: mealStatus }
     for (const q of questions) {
       payload[q.key] = answers[q.key]
     }
@@ -58,11 +44,46 @@ export default function FillPage() {
     setDone(true)
   }
 
+  async function handleNext(e) {
+    if (e) e.preventDefault()
+    setError('')
+
+    if (step === 0) {
+      if (!name.trim()) {
+        setError('请填写姓名。')
+        return
+      }
+      if (!mealStatus) {
+        setError('请选择正餐摄入情况。')
+        return
+      }
+      setStep(1)
+      return
+    }
+
+    if (answers[currentQuestion.key] == null) {
+      setError('请先选择一项。')
+      return
+    }
+
+    if (step === totalSteps - 1) {
+      await submit()
+    } else {
+      setStep(step + 1)
+    }
+  }
+
+  function handlePrev() {
+    setError('')
+    setStep(step - 1)
+  }
+
   function resetForm() {
     setDone(false)
     setName('')
     setMealStatus('')
     setAnswers({})
+    setStep(0)
     setError('')
   }
 
@@ -84,70 +105,93 @@ export default function FillPage() {
     <div className="page">
       <div className="card">
         <h1>问卷调查</h1>
+        <p className="subtitle">
+          第 {step + 1} 页 / 共 {totalSteps} 页
+        </p>
 
-        <form onSubmit={handleSubmit} style={{ marginTop: '18px' }}>
-          <label className="field">
-            <span>姓名</span>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="请输入姓名"
-              autoComplete="name"
-            />
-          </label>
+        <div className="progress">
+          <div
+            className="progress-bar"
+            style={{ width: `${((step + 1) / totalSteps) * 100}%` }}
+          />
+        </div>
 
-          <div className="field">
-            <span>正餐摄入情况</span>
-            <div className="radio-group">
-              <label className="radio-option">
+        <form onSubmit={handleNext}>
+          {step === 0 ? (
+            <>
+              <label className="field">
+                <span>姓名</span>
                 <input
-                  type="radio"
-                  name="meal_status"
-                  value="吃饭前"
-                  checked={mealStatus === '吃饭前'}
-                  onChange={(e) => setMealStatus(e.target.value)}
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="请输入姓名"
+                  autoComplete="name"
                 />
-                吃饭前
               </label>
-              <label className="radio-option">
-                <input
-                  type="radio"
-                  name="meal_status"
-                  value="吃饭后"
-                  checked={mealStatus === '吃饭后'}
-                  onChange={(e) => setMealStatus(e.target.value)}
-                />
-                吃饭后
-              </label>
-            </div>
-          </div>
 
-          {questions.map((q) => (
-            <div className="field" key={q.key}>
-              <span>{q.label}</span>
-              <div className="radio-group">
+              <div className="field">
+                <span>正餐摄入情况</span>
+                <div className="radio-group">
+                  <label className="radio-option">
+                    <input
+                      type="radio"
+                      name="meal_status"
+                      value="吃饭前"
+                      checked={mealStatus === '吃饭前'}
+                      onChange={(e) => setMealStatus(e.target.value)}
+                    />
+                    吃饭前
+                  </label>
+                  <label className="radio-option">
+                    <input
+                      type="radio"
+                      name="meal_status"
+                      value="吃饭后"
+                      checked={mealStatus === '吃饭后'}
+                      onChange={(e) => setMealStatus(e.target.value)}
+                    />
+                    吃饭后
+                  </label>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="field">
+              <span>{currentQuestion.label}</span>
+              <div className="radio-list">
                 {likertOptions.map((opt) => (
                   <label className="radio-option" key={opt.value}>
                     <input
                       type="radio"
-                      name={q.key}
+                      name={currentQuestion.key}
                       value={opt.value}
-                      checked={answers[q.key] === opt.value}
-                      onChange={() => setAnswer(q.key, opt.value)}
+                      checked={answers[currentQuestion.key] === opt.value}
+                      onChange={() => setAnswer(currentQuestion.key, opt.value)}
                     />
                     {opt.label}
                   </label>
                 ))}
               </div>
             </div>
-          ))}
+          )}
 
           {error && <p className="error">{error}</p>}
 
-          <button className="btn btn-primary" type="submit" disabled={submitting}>
-            {submitting ? '提交中…' : '提交'}
-          </button>
+          <div className="step-actions">
+            {step > 0 && (
+              <button className="btn" type="button" onClick={handlePrev}>
+                上一页
+              </button>
+            )}
+            <button className="btn btn-primary" type="submit" disabled={submitting}>
+              {step === totalSteps - 1
+                ? submitting
+                  ? '提交中…'
+                  : '提交'
+                : '下一页'}
+            </button>
+          </div>
         </form>
       </div>
     </div>
