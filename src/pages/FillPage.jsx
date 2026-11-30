@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js'
-import { questions, likertOptions } from '../lib/questions.js'
+import { questionsFor, scaleValues } from '../lib/questions.js'
 
-const totalSteps = questions.length + 1 // 第 1 页（姓名+正餐摄入情况）+ 11 道题
 const AUTO_ADVANCE_DELAY = 300 // 选完后自动跳下一题的延迟（毫秒）
 
 // 朗读：播放预生成的音频文件（兼容微信内置浏览器等不支持语音合成的环境）
@@ -63,7 +62,9 @@ export default function FillPage() {
   const [done, setDone] = useState(false)
   const [voiceEnabled, setVoiceEnabled] = useState(true)
 
-  const currentQuestion = step >= 1 ? questions[step - 1] : null
+  const activeQuestions = questionsFor(mealStatus)
+  const totalSteps = activeQuestions.length + 1
+  const currentQuestion = step >= 1 ? activeQuestions[step - 1] : null
   const advanceTimer = useRef(null)
 
   // 卸载时清理计时器和朗读
@@ -77,11 +78,11 @@ export default function FillPage() {
   // 跳转到题目页时朗读题干（播放预生成音频）
   useEffect(() => {
     if (!voiceEnabled || step < 1) return
-    const q = questions[step - 1]
+    const q = questionsFor(mealStatus)[step - 1]
     if (!q) return
     playQuestionAudio(q.key)
     return () => stopAudio()
-  }, [step, voiceEnabled])
+  }, [step, voiceEnabled, mealStatus])
 
   function clearAdvanceTimer() {
     if (advanceTimer.current) {
@@ -119,7 +120,7 @@ export default function FillPage() {
     }
 
     const payload = { name: name.trim(), meal_status: mealStatus }
-    for (const q of questions) {
+    for (const q of activeQuestions) {
       payload[q.key] = answers[q.key]
     }
 
@@ -157,7 +158,7 @@ export default function FillPage() {
     }
 
     if (answers[currentQuestion.key] == null) {
-      setError('请先选择一项。')
+      setError('请先选择一项分数。')
       return
     }
 
@@ -247,7 +248,10 @@ export default function FillPage() {
                       name="meal_status"
                       value="吃饭前"
                       checked={mealStatus === '吃饭前'}
-                      onChange={(e) => { setMealStatus(e.target.value); playTapSound() }}
+                      onChange={(e) => {
+                        setMealStatus(e.target.value)
+                        playTapSound()
+                      }}
                     />
                     吃饭前
                   </label>
@@ -257,7 +261,10 @@ export default function FillPage() {
                       name="meal_status"
                       value="吃饭后"
                       checked={mealStatus === '吃饭后'}
-                      onChange={(e) => { setMealStatus(e.target.value); playTapSound() }}
+                      onChange={(e) => {
+                        setMealStatus(e.target.value)
+                        playTapSound()
+                      }}
                     />
                     吃饭后
                   </label>
@@ -267,25 +274,24 @@ export default function FillPage() {
           ) : (
             <div className="field" key={currentQuestion.key}>
               <span className="question-text">{currentQuestion.label}</span>
-              <div className="radio-list">
-                {likertOptions.map((opt) => {
-                  const checked = answers[currentQuestion.key] === opt.value
-                  return (
-                    <label
-                      className={`radio-option${checked ? ' selected' : ''}`}
-                      key={opt.value}
-                    >
-                      <input
-                        type="radio"
-                        name={currentQuestion.key}
-                        value={opt.value}
-                        checked={checked}
-                        onChange={() => handleQuestionSelect(currentQuestion.key, opt.value)}
-                      />
-                      {opt.label}
-                    </label>
-                  )
-                })}
+              <div className="scale-grid">
+                {scaleValues.map((v) => (
+                  <button
+                    type="button"
+                    key={v}
+                    className={`scale-btn${answers[currentQuestion.key] === v ? ' selected' : ''}`}
+                    onClick={() => handleQuestionSelect(currentQuestion.key, v)}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+              <div className="scale-anchors">
+                <span className="anchor-left">0＝{currentQuestion.left}</span>
+                {currentQuestion.mid && (
+                  <span className="anchor-mid">5＝{currentQuestion.mid}</span>
+                )}
+                <span className="anchor-right">10＝{currentQuestion.right}</span>
               </div>
             </div>
           )}
