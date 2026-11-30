@@ -3,39 +3,29 @@
 -- 在 Supabase 后台 → SQL Editor 中粘贴并运行整个脚本
 -- ============================================================
 
--- 1. 创建 responses 表（姓名、正餐摄入情况、11 道量表题、填写时间）
+-- 1. 创建 responses 表（姓名、餐前/餐后、6 道 0~10 评分题、填写时间）
 create table if not exists public.responses (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   meal_status text,
-  q_hungry_easily integer,
-  q_full_easily integer,
-  q_want_to_eat integer,
-  q_enjoy_eating integer,
-  q_hungry_fast integer,
-  q_large_appetite integer,
-  q_hungry_now integer,
-  q_full_now integer,
-  q_thirsty_now integer,
-  q_mood_good integer,
-  q_mood_bad integer,
+  hunger integer,
+  fullness integer,
+  thirst integer,
+  desire_to_eat integer,
+  mood integer,
+  meal_enjoyment integer,
   created_at timestamptz not null default now()
 );
 
--- 2. 兼容旧表：补上正餐摄入情况字段和 11 道量表题字段（新表自动跳过）
+-- 2. 兼容旧表：补上正餐摄入情况字段和 6 道评分题字段（新表自动跳过）
 alter table public.responses
   add column if not exists meal_status text,
-  add column if not exists q_hungry_easily integer,
-  add column if not exists q_full_easily integer,
-  add column if not exists q_want_to_eat integer,
-  add column if not exists q_enjoy_eating integer,
-  add column if not exists q_hungry_fast integer,
-  add column if not exists q_large_appetite integer,
-  add column if not exists q_hungry_now integer,
-  add column if not exists q_full_now integer,
-  add column if not exists q_thirsty_now integer,
-  add column if not exists q_mood_good integer,
-  add column if not exists q_mood_bad integer;
+  add column if not exists hunger integer,
+  add column if not exists fullness integer,
+  add column if not exists thirst integer,
+  add column if not exists desire_to_eat integer,
+  add column if not exists mood integer,
+  add column if not exists meal_enjoyment integer;
 
 -- 3. 兼容旧表：若存在旧的"年龄"字段，改为可空（不再收集年龄）
 do $$
