@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js'
 import { questions, likertOptions } from '../lib/questions.js'
 
 const totalSteps = questions.length + 1 // 第 1 页（姓名+正餐摄入情况）+ 11 道题
+const AUTO_ADVANCE_DELAY = 300 // 选完后自动跳下一题的延迟（毫秒）
 
 export default function FillPage() {
   const [name, setName] = useState('')
@@ -14,9 +15,35 @@ export default function FillPage() {
   const [done, setDone] = useState(false)
 
   const currentQuestion = step >= 1 ? questions[step - 1] : null
+  const advanceTimer = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (advanceTimer.current) clearTimeout(advanceTimer.current)
+    }
+  }, [])
+
+  function clearAdvanceTimer() {
+    if (advanceTimer.current) {
+      clearTimeout(advanceTimer.current)
+      advanceTimer.current = null
+    }
+  }
 
   function setAnswer(key, value) {
     setAnswers((prev) => ({ ...prev, [key]: value }))
+  }
+
+  function handleQuestionSelect(key, value) {
+    setAnswer(key, value)
+    // 除了最后一题，选完后自动跳到下一题
+    if (step < totalSteps - 1) {
+      clearAdvanceTimer()
+      advanceTimer.current = setTimeout(() => {
+        advanceTimer.current = null
+        setStep(step + 1)
+      }, AUTO_ADVANCE_DELAY)
+    }
   }
 
   async function submit() {
@@ -46,6 +73,7 @@ export default function FillPage() {
 
   async function handleNext(e) {
     if (e) e.preventDefault()
+    clearAdvanceTimer()
     setError('')
 
     if (step === 0) {
@@ -74,11 +102,13 @@ export default function FillPage() {
   }
 
   function handlePrev() {
+    clearAdvanceTimer()
     setError('')
     setStep(step - 1)
   }
 
   function resetForm() {
+    clearAdvanceTimer()
     setDone(false)
     setName('')
     setMealStatus('')
@@ -158,7 +188,7 @@ export default function FillPage() {
             </>
           ) : (
             <div className="field">
-              <span>{currentQuestion.label}</span>
+              <span className="question-text">{currentQuestion.label}</span>
               <div className="radio-list">
                 {likertOptions.map((opt) => (
                   <label className="radio-option" key={opt.value}>
@@ -167,7 +197,7 @@ export default function FillPage() {
                       name={currentQuestion.key}
                       value={opt.value}
                       checked={answers[currentQuestion.key] === opt.value}
-                      onChange={() => setAnswer(currentQuestion.key, opt.value)}
+                      onChange={() => handleQuestionSelect(currentQuestion.key, opt.value)}
                     />
                     {opt.label}
                   </label>
