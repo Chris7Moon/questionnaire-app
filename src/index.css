@@ -291,3 +291,44 @@ tbody tr:hover {
   width: auto;
   margin-top: 0;
 }
+
+/* 选中选项高亮 */
+.radio-option.selected {
+  border-color: var(--accent);
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+
+/* 顶部标题栏 + 朗读开关 */
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.card-header h1 {
+  margin: 0;
+}
+
+.voice-toggle {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 19px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.voice-toggle:hover {
+  background: #f3f4f6;
+  border-color: var(--accent);
+}
