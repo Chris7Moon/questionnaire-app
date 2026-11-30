@@ -5,28 +5,28 @@ import { questions, likertOptions } from '../lib/questions.js'
 const totalSteps = questions.length + 1 // 第 1 页（姓名+正餐摄入情况）+ 11 道题
 const AUTO_ADVANCE_DELAY = 300 // 选完后自动跳下一题的延迟（毫秒）
 
-function getChineseVoice() {
-  if (!('speechSynthesis' in window)) return null
-  const voices = window.speechSynthesis.getVoices() || []
-  return (
-    voices.find((v) => v.lang && v.lang.toLowerCase() === 'zh-cn') ||
-    voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('zh')) ||
-    null
-  )
+// 朗读：播放预生成的音频文件（兼容微信内置浏览器等不支持语音合成的环境）
+let audioEl = null
+
+function playQuestionAudio(key) {
+  try {
+    if (!audioEl) audioEl = new Audio()
+    audioEl.src = import.meta.env.BASE_URL + 'audio/' + key + '.wav'
+    audioEl.play().catch(() => {})
+  } catch (e) {
+    // 忽略
+  }
 }
 
-function speakText(text) {
-  if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return
-  window.speechSynthesis.cancel()
-  const u = new SpeechSynthesisUtterance(text)
-  u.lang = 'zh-CN'
-  const voice = getChineseVoice()
-  if (voice) u.voice = voice
-  window.speechSynthesis.speak(u)
-}
-
-function stopSpeaking() {
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+function stopAudio() {
+  if (audioEl) {
+    try {
+      audioEl.pause()
+      audioEl.currentTime = 0
+    } catch (e) {
+      // 忽略
+    }
+  }
 }
 
 // 选中选项的音效
@@ -66,31 +66,21 @@ export default function FillPage() {
   const currentQuestion = step >= 1 ? questions[step - 1] : null
   const advanceTimer = useRef(null)
 
-  // 预加载系统语音 + 卸载时清理计时器和朗读
+  // 卸载时清理计时器和朗读
   useEffect(() => {
-    if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.getVoices()
-        window.speechSynthesis.onvoiceschanged = () => {
-          window.speechSynthesis.getVoices()
-        }
-      } catch (e) {
-        // 忽略
-      }
-    }
     return () => {
       if (advanceTimer.current) clearTimeout(advanceTimer.current)
-      stopSpeaking()
+      stopAudio()
     }
   }, [])
 
-  // 跳转到题目页时朗读题干
+  // 跳转到题目页时朗读题干（播放预生成音频）
   useEffect(() => {
     if (!voiceEnabled || step < 1) return
     const q = questions[step - 1]
     if (!q) return
-    speakText(q.label)
-    return () => stopSpeaking()
+    playQuestionAudio(q.key)
+    return () => stopAudio()
   }, [step, voiceEnabled])
 
   function clearAdvanceTimer() {
@@ -118,7 +108,7 @@ export default function FillPage() {
   }
 
   function toggleVoice() {
-    if (voiceEnabled) stopSpeaking()
+    if (voiceEnabled) stopAudio()
     setVoiceEnabled(!voiceEnabled)
   }
 
@@ -144,7 +134,7 @@ export default function FillPage() {
       return
     }
 
-    stopSpeaking()
+    stopAudio()
     setDone(true)
   }
 
