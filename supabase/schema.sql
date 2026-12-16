@@ -14,6 +14,7 @@ create table if not exists public.responses (
   desire_to_eat integer,
   mood integer,
   meal_enjoyment integer,
+  meal_amount integer,
   created_at timestamptz not null default now()
 );
 
@@ -25,7 +26,8 @@ alter table public.responses
   add column if not exists thirst integer,
   add column if not exists desire_to_eat integer,
   add column if not exists mood integer,
-  add column if not exists meal_enjoyment integer;
+  add column if not exists meal_enjoyment integer,
+  add column if not exists meal_amount integer;
 
 -- 3. 兼容旧表：若存在旧的"年龄"字段，改为可空（不再收集年龄）
 do $$
