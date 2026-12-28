@@ -64,6 +64,12 @@ create policy "允许管理员删除" on public.responses
   for delete to authenticated
   using (true);
 
+drop policy if exists "允许管理员修改" on public.responses;
+create policy "允许管理员修改" on public.responses
+  for update to authenticated
+  using (true)
+  with check (true);
+
 -- 7. 将表加入实时订阅（若已加入则跳过）
 do $$
 begin
