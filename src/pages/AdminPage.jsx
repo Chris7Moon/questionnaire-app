@@ -19,6 +19,13 @@ export default function AdminPage() {
   const [rows, setRows] = useState([])
   const [dataError, setDataError] = useState('')
 
+  // 编辑记录状态
+  const [editRow, setEditRow] = useState(null)
+  const [editName, setEditName] = useState('')
+  const [editMealStatus, setEditMealStatus] = useState('')
+  const [editSaving, setEditSaving] = useState(false)
+  const [editError, setEditError] = useState('')
+
   // 初始化：读取当前登录会话，并监听登录/退出变化
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -105,6 +112,52 @@ export default function AdminPage() {
     setRows((prev) => prev.filter((r) => r.id !== id))
   }
 
+  function openEdit(row) {
+    setEditRow(row)
+    setEditName(row.name ?? '')
+    setEditMealStatus(row.meal_status ?? '')
+    setEditError('')
+  }
+
+  function closeEdit() {
+    setEditRow(null)
+    setEditSaving(false)
+    setEditError('')
+  }
+
+  async function handleSaveEdit() {
+    const trimmedName = editName.trim()
+    if (!trimmedName) {
+      setEditError('姓名不能为空。')
+      return
+    }
+    if (!editMealStatus) {
+      setEditError('请选择进餐情况。')
+      return
+    }
+    if (!window.confirm('确定保存这次修改吗？')) return
+
+    setEditSaving(true)
+    setEditError('')
+    const { error } = await supabase
+      .from(TABLE)
+      .update({ name: trimmedName, meal_status: editMealStatus })
+      .eq('id', editRow.id)
+    setEditSaving(false)
+
+    if (error) {
+      setEditError('保存失败：' + error.message)
+      return
+    }
+
+    setRows((prev) =>
+      prev.map((r) =>
+        r.id === editRow.id ? { ...r, name: trimmedName, meal_status: editMealStatus } : r
+      )
+    )
+    closeEdit()
+  }
+
   function csvEscape(value) {
     const s = String(value ?? '')
     if (/[",\n]/.test(s)) {
@@ -121,7 +174,7 @@ export default function AdminPage() {
     if (rows.length === 0) return
     const header = [
       '姓名',
-      '餐前/餐后',
+      '进餐情况',
       ...questions.map((q) => q.label),
       '填写时间',
     ]
@@ -240,7 +293,7 @@ export default function AdminPage() {
               <thead>
                 <tr>
                   <th>姓名</th>
-                  <th>餐前/餐后</th>
+                  <th>进餐情况</th>
                   {questions.map((q) => (
                     <th key={q.key} className="num">{q.short}</th>
                   ))}
@@ -263,6 +316,12 @@ export default function AdminPage() {
                     </td>
                     <td>
                       <button
+                        className="btn-link accent"
+                        onClick={() => openEdit(r)}
+                      >
+                        编辑
+                      </button>
+                      <button
                         className="btn-link"
                         onClick={() => handleDelete(r.id)}
                       >
@@ -280,6 +339,62 @@ export default function AdminPage() {
           <Link to="/">返回填写页</Link>
         </p>
       </div>
+
+      {editRow && (
+        <div className="modal-overlay" onClick={closeEdit}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h2>编辑记录</h2>
+            <label className="field">
+              <span>姓名</span>
+              <input
+                type="text"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                autoComplete="off"
+              />
+            </label>
+            <div className="field">
+              <span>进餐情况</span>
+              <div className="radio-group">
+                <label className={`radio-option${editMealStatus === '吃饭前' ? ' selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="edit_meal"
+                    value="吃饭前"
+                    checked={editMealStatus === '吃饭前'}
+                    onChange={(e) => setEditMealStatus(e.target.value)}
+                  />
+                  吃饭前
+                </label>
+                <label className={`radio-option${editMealStatus === '吃饭后' ? ' selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="edit_meal"
+                    value="吃饭后"
+                    checked={editMealStatus === '吃饭后'}
+                    onChange={(e) => setEditMealStatus(e.target.value)}
+                  />
+                  吃饭后
+                </label>
+              </div>
+            </div>
+            {editError && <p className="error">{editError}</p>}
+            <div className="step-actions">
+              <button className="btn" type="button" onClick={closeEdit}>
+                取消
+              </button>
+              <button
+                className="btn btn-primary"
+                type="button"
+                onClick={handleSaveEdit}
+                disabled={editSaving}
+              >
+                {editSaving ? '保存中…' : '保存'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
